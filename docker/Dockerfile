@@ -1,4 +1,4 @@
-FROM node:22-alpine AS frontend-build
+FROM node:26-alpine AS frontend-build
 
 WORKDIR /app/frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -15,7 +15,7 @@ COPY public /app/public
 COPY --from=frontend-build /app/public/app /app/public/app
 
 
-FROM php:8.4-fpm AS php-runtime
+FROM php:8.5-fpm AS php-runtime
 
 RUN docker-php-ext-install pdo_mysql bcmath
 

@@ -12,7 +12,7 @@ permissions:
   contents: read
 
 env:
-  PHP_VERSION: '8.4'
+  PHP_VERSION: '8.5'
 
 jobs:
   phpunit:
@@ -106,7 +106,7 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: '22'
+          node-version: '26'
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
