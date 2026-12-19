@@ -51,9 +51,10 @@ describe('router', () => {
   })
 
   it('renders the root errorElement instead of React Router’s developer page on crash', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const crash = new Error('render failure')
     function Boom(): never {
-      throw new Error('render failure')
+      throw crash
     }
     const rootErrorElement = routes[0].errorElement
     renderRoutes(
@@ -66,8 +67,11 @@ describe('router', () => {
       '/boom',
     )
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Something went wrong')
+    const alert = await screen.findByRole('alert')
+    expect(alert).toHaveTextContent('Something went wrong')
+    expect(alert).toHaveTextContent('Error: render failure')
     expect(screen.getByRole('button', { name: 'Reload' })).toBeInTheDocument()
     expect(screen.queryByText(/Hey developer/)).not.toBeInTheDocument()
+    expect(errorSpy).toHaveBeenCalledWith(crash)
   })
 })
