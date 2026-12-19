@@ -38,7 +38,7 @@ export function StateMessage({
       </span>
       <h2 className="mt-1 text-lg font-semibold">{title}</h2>
       <p className="text-[15px] text-muted-foreground">{description}</p>
-      {children && <div className="mt-3">{children}</div>}
+      {children && <div className="mt-3 max-w-full">{children}</div>}
     </div>
   )
 }

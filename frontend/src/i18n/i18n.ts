@@ -1,6 +1,7 @@
 import { i18n } from '@lingui/core'
 import { messages as englishMessages } from '@/locales/en.po'
 
+// Keep the inline <html lang> script in frontend/index.html in sync when adding a locale.
 export const supportedLocales = ['en', 'pl'] as const
 export type Locale = (typeof supportedLocales)[number]
 
