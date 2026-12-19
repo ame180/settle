@@ -1,4 +1,11 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["local>ame180/renovate-config:tier-a"]
+  "extends": ["local>ame180/renovate-config:tier-a"],
+  "packageRules": [
+    {
+      "description": "8.3+ needs PHPUnit 10+ (8.5+ needs 11+); remove with the PHPUnit upgrade",
+      "matchPackageNames": ["dama/doctrine-test-bundle"],
+      "allowedVersions": "<8.3"
+    }
+  ]
 }
