@@ -188,6 +188,14 @@ docker compose exec php bin/console app:user:create <email> <temporary password>
 
 If someone already added them as a contact, this claims that account, so their shared expenses are waiting. They change the password in the app under Profile → Password, which signs out their other devices.
 
+If a user forgets their password, set a new temporary one for their existing account:
+
+```bash
+docker compose exec php bin/console app:user:reset-password <email>
+```
+
+The command prompts for the new password without echoing it, so it stays out of shell history. Send it to the user; they change it in the app under Profile → Password, which signs out their other devices.
+
 ## Operations
 
 All commands run in the environment's directory.

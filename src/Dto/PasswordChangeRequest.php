@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto;
 
+use App\Validator\Constraints\Password;
 use Symfony\Component\Validator\Constraints as Assert;
 
 readonly class PasswordChangeRequest
@@ -12,7 +13,7 @@ readonly class PasswordChangeRequest
         #[Assert\NotBlank]
         public string $currentPassword,
 
-        #[Assert\Length(min: 8, max: 64)]
+        #[Password]
         public string $newPassword,
     ) {
     }
