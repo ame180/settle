@@ -313,7 +313,7 @@ function SettledHistoryToggle({
     <div
       className={cn(
         'flex items-center gap-3',
-        isExpanded ? 'mx-4 justify-between pt-3 pb-1' : 'flex-col px-4 pt-6',
+        isExpanded ? 'mx-4 justify-between py-3' : 'flex-col px-4 pt-6',
         isExpanded && hasOpenItems && 'mt-3 border-t',
       )}
     >
