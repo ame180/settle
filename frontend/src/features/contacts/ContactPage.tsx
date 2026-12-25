@@ -28,8 +28,9 @@ import { parseIdParam } from '@/lib/parseIdParam'
 
 export function ContactPage() {
   const userId = parseIdParam(useParams().userId)
+  const { key } = useLocation()
 
-  return userId === null ? <ContactNotFound /> : <ContactView userId={userId} />
+  return userId === null ? <ContactNotFound /> : <ContactView key={key} userId={userId} />
 }
 
 function ContactView({ userId }: { userId: number }) {

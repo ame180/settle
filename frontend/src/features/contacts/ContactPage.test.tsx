@@ -212,6 +212,22 @@ describe('ContactPage', () => {
     expect(await screen.findByRole('button', { name: 'Show settled history' })).toBeInTheDocument()
   })
 
+  it('does not carry the expanded state over to another contact', async () => {
+    const user = userEvent.setup()
+    const jan = { id: 9, displayName: 'Jan', email: 'jan@example.com' }
+    stubApi([contact(), contact({ person: jan })], [expenseItem({ settled: true })])
+    const router = renderRoutes([{ path: '/contacts/:userId', element: <ContactPage /> }], {
+      pathname: '/contacts/2',
+      key: 'other-contact-entry',
+    })
+
+    await user.click(await screen.findByRole('button', { name: 'Show settled history' }))
+    await act(() => router.navigate('/contacts/9'))
+
+    expect(await screen.findByRole('heading', { name: 'Jan' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Show settled history' })).toBeInTheDocument()
+  })
+
   it('shows an error with retry when the activity fails', async () => {
     stubApi([contact()], 'error')
     renderContact()
