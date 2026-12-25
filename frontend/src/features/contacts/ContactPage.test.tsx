@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import type { ActivityItem, ContactListItem } from '@/api/types'
 import { anna, expenseItem, transferItem, viewer } from '@/test/activity'
 import { jsonResponse, renderRoutes } from '@/test/utils'
@@ -144,6 +145,71 @@ describe('ContactPage', () => {
     expect(rows[1]).toHaveTextContent('20 Oct · You paid zł 184.30')
     expect(rows[2]).toHaveTextContent('31 Dec 2025 ·')
     expect(screen.queryByRole('heading', { level: 2 })).not.toBeInTheDocument()
+  })
+
+  it('collapses history up to the last settle-up and keeps focus on the toggle', async () => {
+    const user = userEvent.setup()
+    stubApi(
+      [contact({ balances: plnBalance('92.15') })],
+      [
+        expenseItem({ id: 3, title: 'Kino', settled: false }),
+        transferItem({ id: 2, settled: true }),
+        expenseItem({ id: 1, title: 'Zakupy', settled: true }),
+      ],
+    )
+    renderContact()
+
+    expect(await screen.findByText('Settled up through 22 Oct.')).toBeInTheDocument()
+    expect(screen.getByText('Kino')).toBeInTheDocument()
+    expect(screen.queryByText('Zakupy')).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Show settled history' }))
+    expect(screen.getByText('Zakupy')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Settled up' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Hide settled history' })).toHaveFocus()
+
+    await user.click(screen.getByRole('button', { name: 'Hide settled history' }))
+    expect(screen.queryByText('Zakupy')).not.toBeInTheDocument()
+  })
+
+  it('collapses everything when nothing is open and still reads settled up', async () => {
+    stubApi([contact()], [transferItem({ settled: true }), expenseItem({ settled: true })])
+    renderContact()
+
+    expect(await screen.findByText('Settled up through 22 Oct.')).toBeInTheDocument()
+    expect(screen.getByText('You and Anna are settled up')).toBeInTheDocument()
+    expect(screen.queryByRole('list')).not.toBeInTheDocument()
+  })
+
+  it('offers no toggle when nothing was ever settled', async () => {
+    stubApi([contact({ balances: plnBalance('92.15') })], [expenseItem({ settled: false })])
+    renderContact()
+
+    expect(await screen.findByRole('list')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /settled history/ })).not.toBeInTheDocument()
+  })
+
+  it('stays expanded when coming back but starts collapsed on a new visit', async () => {
+    const user = userEvent.setup()
+    stubApi([contact()], [expenseItem({ settled: true })])
+    const router = renderRoutes(
+      [
+        { path: '/contacts/:userId', element: <ContactPage /> },
+        { path: '/expenses/:id', element: <p>Expense</p> },
+      ],
+      { pathname: '/contacts/2', key: 'expanded-entry' },
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Show settled history' }))
+    await user.click(within(screen.getByRole('list')).getByRole('link'))
+    expect(await screen.findByText('Expense')).toBeInTheDocument()
+
+    await act(() => router.navigate(-1))
+    expect(await screen.findByRole('button', { name: 'Hide settled history' })).toBeInTheDocument()
+
+    await act(() => router.navigate('/expenses/1'))
+    await act(() => router.navigate('/contacts/2'))
+    expect(await screen.findByRole('button', { name: 'Show settled history' })).toBeInTheDocument()
   })
 
   it('shows an error with retry when the activity fails', async () => {

@@ -1,17 +1,20 @@
-import { Link, useParams } from 'react-router'
+import { useState } from 'react'
+import { Link, useLocation, useParams } from 'react-router'
 import { Activity, CircleCheck, Pencil } from 'lucide-react'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useActivity } from '@/api/activity'
 import { useMe } from '@/api/auth'
 import { useContact } from '@/api/contacts'
-import type { ContactListItem } from '@/api/types'
+import type { ActivityItem, ContactListItem } from '@/api/types'
 import { AddExpenseButton } from '@/components/AddExpenseButton'
 import { BackLink } from '@/components/BackLink'
 import { PageHeader } from '@/components/PageHeader'
 import { PersonAvatar } from '@/components/PersonAvatar'
 import { LoadError } from '@/components/LoadError'
 import { StateMessage } from '@/components/StateMessage'
+import { Button } from '@/components/ui/button'
 import { buttonClassName } from '@/components/ui/button-variants'
+import { formatShortDate } from '@/lib/dates'
 import { addExpenseWithPath, contactSecondaryLine, settleUpPath } from '@/lib/contact'
 import { getShortName } from '@/lib/person'
 import { balanceDirection, balanceTextClassName, findPlnAmount, formatPln } from '@/lib/money'
@@ -196,6 +199,26 @@ function ContactBalance({ contact, sharedActivity }: ContactHeaderProps) {
   )
 }
 
+// History entries with settled history shown, so going back to one finds it as it was left; a new
+// visit starts collapsed. Module scope, like the shell's scroll positions, outlives the page.
+const expandedEntries = new Set<string>()
+
+function useSettledHistoryToggle() {
+  const { key } = useLocation()
+  const [isExpanded, setExpanded] = useState(() => expandedEntries.has(key))
+
+  const toggle = () => {
+    if (isExpanded) {
+      expandedEntries.delete(key)
+    } else {
+      expandedEntries.add(key)
+    }
+    setExpanded(!isExpanded)
+  }
+
+  return { isExpanded, toggle }
+}
+
 type ContactActivityProps = {
   contact: ContactListItem
   activityQuery: ReturnType<typeof useActivity>
@@ -204,6 +227,7 @@ type ContactActivityProps = {
 function ContactActivity({ contact, activityQuery }: ContactActivityProps) {
   const { t } = useLingui()
   const { data: me } = useMe()
+  const { isExpanded, toggle } = useSettledHistoryToggle()
   const name = getShortName(contact.person.displayName)
 
   if (activityQuery.isPending) {
@@ -238,17 +262,78 @@ function ContactActivity({ contact, activityQuery }: ContactActivityProps) {
     )
   }
 
+  const firstSettled = items.findIndex((item) => item.settled)
+  const openItems = firstSettled === -1 ? items : items.slice(0, firstSettled)
+  const settledItems = firstSettled === -1 ? [] : items.slice(firstSettled)
+  const renderRows = (rows: ActivityItem[]) => (
+    <ul>
+      {rows.map((item) => (
+        <li key={activityItemKey(item)}>
+          <ActivityRow item={item} viewerId={me?.id ?? 0} lead="category" showDate now={now} />
+        </li>
+      ))}
+    </ul>
+  )
+
   return (
     <section aria-label={t`Activity with ${name}`}>
-      <ul>
-        {items.map((item) => (
-          <li key={activityItemKey(item)}>
-            <ActivityRow item={item} viewerId={me?.id ?? 0} lead="category" showDate now={now} />
-          </li>
-        ))}
-      </ul>
-      <ActivityListFooter query={activityQuery} />
+      {openItems.length > 0 && renderRows(openItems)}
+      {settledItems.length > 0 && (
+        <SettledHistoryToggle
+          settledThrough={formatShortDate(settledItems[0].occurredOn, now)}
+          isExpanded={isExpanded}
+          onToggle={toggle}
+          hasOpenItems={openItems.length > 0}
+        />
+      )}
+      {settledItems.length > 0 && isExpanded && renderRows(settledItems)}
+      {(settledItems.length === 0 || isExpanded) && <ActivityListFooter query={activityQuery} />}
     </section>
+  )
+}
+
+type SettledHistoryToggleProps = {
+  settledThrough: string
+  isExpanded: boolean
+  onToggle: () => void
+  hasOpenItems: boolean
+}
+
+/** Sits where settled history begins. One button for both states, so it keeps focus when pressed. */
+function SettledHistoryToggle({
+  settledThrough,
+  isExpanded,
+  onToggle,
+  hasOpenItems,
+}: SettledHistoryToggleProps) {
+  const { t } = useLingui()
+
+  return (
+    <div
+      className={cn(
+        'flex items-center gap-3',
+        isExpanded ? 'mx-4 justify-between pt-3 pb-1' : 'flex-col px-4 pt-6',
+        isExpanded && hasOpenItems && 'mt-3 border-t',
+      )}
+    >
+      {isExpanded ? (
+        <h2 className="text-[13px] font-semibold tracking-wide text-muted-foreground uppercase">
+          <Trans>Settled up</Trans>
+        </h2>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          <Trans>Settled up through {settledThrough}.</Trans>
+        </p>
+      )}
+      <Button
+        variant="outline"
+        size="pill"
+        onClick={onToggle}
+        aria-label={isExpanded ? t`Hide settled history` : undefined}
+      >
+        {isExpanded ? <Trans>Hide</Trans> : <Trans>Show settled history</Trans>}
+      </Button>
+    </div>
   )
 }
 

@@ -843,9 +843,17 @@ msgstr "Dobrano na podstawie tytułu. Wybierz inną, a już się nie zmieni."
 msgid "Health"
 msgstr "Zdrowie"
 
+#: src/features/contacts/ContactPage.tsx
+msgid "Hide"
+msgstr "Ukryj"
+
 #: src/features/auth/PasswordInput.tsx
 msgid "Hide password"
 msgstr "Ukryj hasło"
+
+#: src/features/contacts/ContactPage.tsx
+msgid "Hide settled history"
+msgstr "Ukryj rozliczoną historię"
 
 #: src/features/contacts/ContactsPage.tsx
 msgid "Hide settled-up contacts"
@@ -1363,9 +1371,14 @@ msgid "settled up"
 msgstr "rozliczone"
 
 #: src/features/add/contactOptions.ts
+#: src/features/contacts/ContactPage.tsx
 #: src/features/contacts/ContactsPage.tsx
 msgid "Settled up"
 msgstr "Rozliczone"
+
+#: src/features/contacts/ContactPage.tsx
+msgid "Settled up through {settledThrough}."
+msgstr "Rozliczone do {settledThrough} włącznie."
 
 #: src/features/contacts/ContactsPage.tsx
 msgid "Settled-up contacts are hidden."
@@ -1378,6 +1391,10 @@ msgstr "Udziały"
 #: src/features/auth/PasswordInput.tsx
 msgid "Show password"
 msgstr "Pokaż hasło"
+
+#: src/features/contacts/ContactPage.tsx
+msgid "Show settled history"
+msgstr "Pokaż rozliczoną historię"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Shown to your contacts instead of your email."

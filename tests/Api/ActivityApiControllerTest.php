@@ -13,6 +13,7 @@ use App\Enum\ExpenseCategory;
 use App\Tests\Support\ApiTestCase;
 use App\Tests\Support\Factory\UserFactory;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 
 class ActivityApiControllerTest extends ApiTestCase
 {
@@ -493,6 +494,127 @@ class ActivityApiControllerTest extends ApiTestCase
         $response = $this->getJsonResponse();
         $this->assertSame('Anna', $response[0]['payee']['displayName']);
         $this->assertSame('Bob', $response[1]['payee']['displayName']);
+    }
+
+    public function testContactActivityIsSettledUpToTheLastTimeThePairWasEven(): void
+    {
+        [$client, $user, $contact] = $this->createClientAndPair();
+
+        $this->createExpense($user, $contact, '30.00', '2026-05-01', 'Lunch');
+        $this->createTransfer($contact, $user, '30.00', '2026-05-02', 'First settle-up');
+        $this->createExpense($contact, $user, '80.10', '2026-05-03', 'Groceries');
+        $this->createTransfer($user, $contact, '80.10', '2026-05-04', 'Second settle-up');
+        $this->createExpense($user, $contact, '12.00', '2026-05-04', 'Dinner the same day');
+        $this->createExpense($user, $contact, '5.00', '2026-05-05', 'Coffee');
+
+        $this->getEntityManager()->flush();
+        // The fixtures share a creation time, which is what orders rows within a day.
+        $this->getEntityManager()->getConnection()->update('expense', ['created_at' => '2030-01-01 12:00:00'], ['title' => 'Dinner the same day']);
+
+        $expected = [
+            'Coffee' => false,
+            'Dinner the same day' => false,
+            'Second settle-up' => true,
+            'Groceries' => true,
+            'First settle-up' => true,
+            'Lunch' => true,
+        ];
+        $this->assertSame($expected, $this->fetchSettledByTitle($client, $user, $contact));
+        $this->assertSame($expected, $this->fetchSettledByTitle($client, $contact, $user));
+    }
+
+    public function testContactActivitySettledFlagDoesNotDependOnThePage(): void
+    {
+        [$client, $user, $contact] = $this->createClientAndPair();
+
+        $this->createExpense($user, $contact, '30.00', '2026-05-01', 'Lunch');
+        $this->createTransfer($contact, $user, '30.00', '2026-05-02', 'Settle-up');
+        $this->createExpense($user, $contact, '10.00', '2026-05-03', 'Cinema');
+        $this->createExpense($user, $contact, '10.00', '2026-05-04', 'Taxi');
+        $this->getEntityManager()->flush();
+
+        $this->assertSame(
+            ['Cinema' => false, 'Settle-up' => true],
+            $this->fetchSettledByTitle($client, $user, $contact, ['limit' => 2, 'offset' => 1]),
+        );
+    }
+
+    public function testContactActivityIsNotSettledWhileAnotherCurrencyIsOpen(): void
+    {
+        [$client, $user, $contact] = $this->createClientAndPair();
+
+        $euroExpense = new Expense($user, 'Hostel', null, '40.00', new \DateTimeImmutable('2026-05-01'), 'EUR');
+        $this->getEntityManager()->persist($euroExpense);
+        $debt = new Debt($contact, $euroExpense, '40.00', 'EUR');
+        $euroExpense->addDebt($debt);
+        $this->getEntityManager()->persist($debt);
+        $this->createExpense($user, $contact, '30.00', '2026-05-02', 'Lunch');
+        $this->createTransfer($contact, $user, '30.00', '2026-05-03', 'Settle-up');
+        $this->getEntityManager()->flush();
+
+        $this->assertSame(
+            ['Settle-up' => false, 'Lunch' => false, 'Hostel' => false],
+            $this->fetchSettledByTitle($client, $user, $contact),
+        );
+    }
+
+    public function testBackdatedExpenseReopensSettledContactActivity(): void
+    {
+        [$client, $user, $contact] = $this->createClientAndPair();
+
+        $this->createExpense($user, $contact, '30.00', '2026-05-01', 'Lunch');
+        $this->createTransfer($contact, $user, '30.00', '2026-05-03', 'Settle-up');
+        $this->getEntityManager()->flush();
+        $this->assertSame(['Settle-up' => true, 'Lunch' => true], $this->fetchSettledByTitle($client, $user, $contact));
+
+        $this->createExpense(
+            $this->getEntityManager()->getReference(User::class, $user->getId()),
+            $this->getEntityManager()->getReference(User::class, $contact->getId()),
+            '20.00', '2026-05-02', 'Forgotten',
+        );
+        $this->getEntityManager()->flush();
+
+        $this->assertSame(
+            ['Settle-up' => false, 'Forgotten' => false, 'Lunch' => false],
+            $this->fetchSettledByTitle($client, $user, $contact),
+        );
+    }
+
+    public function testActivityWithoutContactHasNoSettledState(): void
+    {
+        [$client, $user, $contact] = $this->createClientAndPair();
+        $this->createExpense($user, $contact, '30.00', '2026-05-01', 'Lunch');
+        $this->getEntityManager()->flush();
+
+        $this->assertSame(['Lunch' => null], $this->fetchSettledByTitle($client, $user, null));
+    }
+
+    /**
+     * @return array{KernelBrowser, User, User}
+     */
+    private function createClientAndPair(): array
+    {
+        $client = static::createClient();
+        $user = UserFactory::createUser();
+        $contact = UserFactory::createUser();
+        $this->getEntityManager()->persist($user);
+        $this->getEntityManager()->persist($contact);
+
+        return [$client, $user, $contact];
+    }
+
+    /**
+     * @param array<string, int> $page
+     *
+     * @return array<string, ?bool> keyed by title, newest first
+     */
+    private function fetchSettledByTitle(KernelBrowser $client, User $viewer, ?User $contact, array $page = []): array
+    {
+        $client->loginUser($viewer);
+        $client->request('GET', '/api/activity', $page + (null === $contact ? [] : ['contactId' => $contact->getId()]));
+        $this->assertJsonResponseIsSuccessful();
+
+        return array_column($this->getJsonResponse(), 'settled', 'title');
     }
 
     private function getEntityManager(): EntityManagerInterface

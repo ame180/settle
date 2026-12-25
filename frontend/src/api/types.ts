@@ -159,6 +159,8 @@ export type ActivityItem = {
   payer: PersonRef | null
   category: ExpenseCategory | null
   recurring: boolean
+  /** With `contactId`: the balance was zero here or at a later item. Null without it. */
+  settled: boolean | null
 }
 
 export type ContactRequest = {

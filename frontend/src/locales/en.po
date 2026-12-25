@@ -843,9 +843,17 @@ msgstr "Guessed from the title. Pick another and it stays."
 msgid "Health"
 msgstr "Health"
 
+#: src/features/contacts/ContactPage.tsx
+msgid "Hide"
+msgstr "Hide"
+
 #: src/features/auth/PasswordInput.tsx
 msgid "Hide password"
 msgstr "Hide password"
+
+#: src/features/contacts/ContactPage.tsx
+msgid "Hide settled history"
+msgstr "Hide settled history"
 
 #: src/features/contacts/ContactsPage.tsx
 msgid "Hide settled-up contacts"
@@ -1363,9 +1371,14 @@ msgid "settled up"
 msgstr "settled up"
 
 #: src/features/add/contactOptions.ts
+#: src/features/contacts/ContactPage.tsx
 #: src/features/contacts/ContactsPage.tsx
 msgid "Settled up"
 msgstr "Settled up"
+
+#: src/features/contacts/ContactPage.tsx
+msgid "Settled up through {settledThrough}."
+msgstr "Settled up through {settledThrough}."
 
 #: src/features/contacts/ContactsPage.tsx
 msgid "Settled-up contacts are hidden."
@@ -1378,6 +1391,10 @@ msgstr "Shares"
 #: src/features/auth/PasswordInput.tsx
 msgid "Show password"
 msgstr "Show password"
+
+#: src/features/contacts/ContactPage.tsx
+msgid "Show settled history"
+msgstr "Show settled history"
 
 #: src/features/auth/SignUpPage.tsx
 msgid "Shown to your contacts instead of your email."
