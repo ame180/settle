@@ -9,6 +9,9 @@ use App\Enum\ExpenseCategory;
 
 readonly class ActivityItem
 {
+    /**
+     * @param ?bool $settled whether the pair was even at this item or any later one; null without a contact filter
+     */
     public function __construct(
         public ActivityType $type,
         public int $id,
@@ -22,6 +25,7 @@ readonly class ActivityItem
         public ?PersonRef $payer,
         public ?ExpenseCategory $category,
         public bool $recurring = false,
+        public ?bool $settled = null,
     ) {
     }
 }

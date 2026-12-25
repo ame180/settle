@@ -17,6 +17,7 @@ export function expenseItem(overrides: Partial<ActivityItem> = {}): ActivityItem
     payer: null,
     category: 'groceries',
     recurring: false,
+    settled: null,
     ...overrides,
   }
 }
@@ -35,6 +36,7 @@ export function transferItem(overrides: Partial<ActivityItem> = {}): ActivityIte
     payer: anna,
     category: null,
     recurring: false,
+    settled: null,
     ...overrides,
   }
 }
